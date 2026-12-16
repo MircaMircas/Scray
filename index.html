@@ -5,31 +5,10 @@
   <title>Scray</title>
   <script src="https://cjrtnc.leaningtech.com/3.0/cj3loader.js"></script>
   <style>
-    body {
-      font-family: system-ui, sans-serif;
-      max-width: 540px;
-      margin: 24px auto;
-      padding: 0 16px;
-    }
-    .controls {
-      margin-bottom: 12px;
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-    #status {
-      font-size: 0.9rem;
-      color: #555;
-    }
-    #playerContainer {
-      width: 482px;
-      height: 387px;
-      border: 1px solid #ccc;
-      background: #f4f4f4;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+    body { font-family: system-ui, sans-serif; max-width: 540px; margin: 24px auto; padding: 0 16px; }
+    .controls { margin-bottom: 12px; display: flex; gap: 12px; align-items: center; }
+    #status { font-size: 0.9rem; color: #555; }
+    #playerContainer { width: 482px; height: 387px; border: 1px solid #ccc; background: #f4f4f4; display: flex; align-items: center; justify-content: center; }
   </style>
 </head>
 <body>
@@ -48,29 +27,36 @@
     const container = document.getElementById("playerContainer");
     let loadCount = 0;
 
+    const reg = await navigator.serviceWorker.register("./sw.js");
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      location.reload();
+    }
+
     await cheerpjInit();
     fileInput.disabled = false;
     statusText.textContent = "Ready";
-    let currentBlobUrl = null;
 
-    fileInput.addEventListener("change", (e) => {
+    fileInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
       statusText.textContent = `Loading ${file.name}...`;
+      loadCount++;
+      const bytes = await file.arrayBuffer();
 
-      // Clean up the previous Blob URL if one exists
-      if (currentBlobUrl) {
-        URL.revokeObjectURL(currentBlobUrl);
-      }
+      await new Promise((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = resolve;
+        navigator.serviceWorker.controller.postMessage(
+          { type: "LOAD_SB", bytes },
+          [channel.port2]
+        );
+      });
 
-      // Create a browser Blob URL with an exact byte length
-      currentBlobUrl = URL.createObjectURL(file);
-
-      // Mount the applet pointing directly to the Blob URL
       container.innerHTML = `
         <applet code="ScratchApplet" archive="ScratchApplet.jar" width="482" height="387">
-          <param name="project" value="${currentBlobUrl}" />
+          <param name="project" value="virtual-project.sb?v=${loadCount}" />
         </applet>
       `;
 
