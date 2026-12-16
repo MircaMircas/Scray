@@ -51,21 +51,26 @@
     await cheerpjInit();
     fileInput.disabled = false;
     statusText.textContent = "Ready";
+    let currentBlobUrl = null;
 
-    fileInput.addEventListener("change", async (e) => {
+    fileInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
       statusText.textContent = `Loading ${file.name}...`;
-      loadCount++;
 
-      const virtualPath = `/str/project_${loadCount}.sb`;
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      cheerpOSAddStringFile(virtualPath, bytes);
+      // Clean up the previous Blob URL if one exists
+      if (currentBlobUrl) {
+        URL.revokeObjectURL(currentBlobUrl);
+      }
 
+      // Create a browser Blob URL with an exact byte length
+      currentBlobUrl = URL.createObjectURL(file);
+
+      // Mount the applet pointing directly to the Blob URL
       container.innerHTML = `
         <applet code="ScratchApplet" archive="ScratchApplet.jar" width="482" height="387">
-          <param name="project" value="file://${virtualPath}" />
+          <param name="project" value="${currentBlobUrl}" />
         </applet>
       `;
 
