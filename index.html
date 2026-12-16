@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Scray</title>
+  <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 540px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .controls {
+      margin-bottom: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    #status {
+      font-size: 0.9rem;
+      color: #555;
+    }
+    #playerContainer {
+      width: 482px;
+      height: 387px;
+      border: 1px solid #ccc;
+      background: #f4f4f4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <input type="file" id="sbFile" accept=".sb" disabled />
+    <span id="status">Loading Java runtime...</span>
+  </div>
+
+  <div id="playerContainer">
+    <span style="color: #777;">Select a .sb file to start</span>
+  </div>
+
+  <script type="module">
+    const fileInput = document.getElementById("sbFile");
+    const statusText = document.getElementById("status");
+    const container = document.getElementById("playerContainer");
+    let loadCount = 0;
+
+    await cheerpjInit();
+    fileInput.disabled = false;
+    statusText.textContent = "Ready";
+
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      statusText.textContent = `Loading ${file.name}...`;
+      loadCount++;
+
+      const virtualPath = `/str/project_${loadCount}.sb`;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      cheerpOSAddStringFile(virtualPath, bytes);
+
+      container.innerHTML = `
+        <applet code="ScratchApplet" archive="ScratchApplet.jar" width="482" height="387">
+          <param name="project" value="${virtualPath}" />
+        </applet>
+      `;
+
+      statusText.textContent = `Loaded: ${file.name}`;
+    });
+  </script>
+</body>
+</html>
